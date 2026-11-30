@@ -70,26 +70,31 @@ final class WifiPanel {
         popup.setElevation(0f);
 
         String current = currentSsid(activity, wm);
-        addHeader(activity, rows, activity.getString(R.string.wifi_panel_title), current);
-
-        for (ScanResult network : networksByStrength(scan)) {
+        for (ScanResult network : networksByStrength(scan, current)) {
             boolean secured = secured(network);
             boolean joined = network.SSID.equals(current);
-            addRow(activity, rows, secured ? R.drawable.ic_lock : R.drawable.ic_wifi, network.SSID,
-                    joined ? activity.getString(R.string.wifi_connected)
-                            : activity.getString(secured ? R.string.wifi_secured : R.string.wifi_open),
-                    () -> {
-                        popup.dismiss();
-                        if (secured) askPassword(activity, wm, network.SSID);
-                        else join(activity, wm, network.SSID, "");
-                    });
+            String status;
+            int color = 0;
+            if (joined) {
+                status = activity.getString(R.string.wifi_connected_strength, strengthPercent(network.level));
+                color = CONNECTED_GREEN;
+            } else {
+                status = activity.getString(secured ? R.string.wifi_secured : R.string.wifi_open);
+            }
+            addRow(activity, rows, signalIcon(network.level), network.SSID, status, color, () -> {
+                popup.dismiss();
+                if (joined) manage(activity, wm, network.SSID);
+                else if (secured && savedId(wm, network.SSID) < 0) askPassword(activity, wm, network.SSID);
+                else join(activity, wm, network.SSID, "");
+            });
         }
 
-        addRow(activity, rows, R.drawable.ic_swap_vert, activity.getString(R.string.wifi_scan_again), null, () -> {
-            popup.dismiss();
-            activity.getWindow().getDecorView().post(() -> show(activity, anchor));
-        });
-        addRow(activity, rows, R.drawable.ic_settings, activity.getString(R.string.wifi_settings), null,
+        addRow(activity, rows, R.drawable.ic_swap_vert, activity.getString(R.string.wifi_scan_again), null, 0,
+                () -> {
+                    popup.dismiss();
+                    activity.getWindow().getDecorView().post(() -> show(activity, anchor));
+                });
+        addRow(activity, rows, R.drawable.ic_settings, activity.getString(R.string.wifi_settings), null, 0,
                 () -> openSettings(activity));
 
         boolean rtl = activity.getResources().getBoolean(R.bool.rtl_menu_bar);
@@ -103,8 +108,14 @@ final class WifiPanel {
         }
     }
 
-    /** Network name to signal strength, strongest per name (a mesh repeats every node). */
-    private static List<ScanResult> networksByStrength(List<ScanResult> scan) {
+    /** The colour of the "Connected" row's status, the green of a healthy setting. */
+    private static final int CONNECTED_GREEN = Color.rgb(0x7B, 0xE3, 0xA0);
+
+    /**
+     * Network name to signal strength, strongest per name (a mesh repeats every node). The network the TV is on
+     * comes first, so the row that says Connected is the one under the finger.
+     */
+    private static List<ScanResult> networksByStrength(List<ScanResult> scan, String current) {
         Map<String, ScanResult> best = new LinkedHashMap<>();
         for (ScanResult result : scan) {
             if (result.SSID == null || result.SSID.isEmpty()) continue;
@@ -112,8 +123,25 @@ final class WifiPanel {
             if (kept == null || result.level > kept.level) best.put(result.SSID, result);
         }
         List<ScanResult> list = new ArrayList<>(best.values());
-        Collections.sort(list, (a, b) -> Integer.compare(b.level, a.level));
+        Collections.sort(list, (a, b) -> {
+            boolean aJoined = a.SSID.equals(current), bJoined = b.SSID.equals(current);
+            if (aJoined != bJoined) return aJoined ? -1 : 1;
+            return Integer.compare(b.level, a.level);
+        });
         return list;
+    }
+
+    /** Four bars for the row's icon, the way the TV's own Wi-Fi list draws strength. */
+    private static int signalIcon(int level) {
+        if (level >= -55) return R.drawable.ic_signal_4;
+        if (level >= -66) return R.drawable.ic_signal_3;
+        if (level >= -77) return R.drawable.ic_signal_2;
+        return R.drawable.ic_signal_1;
+    }
+
+    /** dBm to the percentage the panel prints next to Connected: -50 dBm is full, -100 dBm is empty. */
+    private static int strengthPercent(int level) {
+        return Math.max(0, Math.min(100, 2 * (level + 100)));
     }
 
     private static boolean canScan(Activity activity) {
@@ -169,6 +197,77 @@ final class WifiPanel {
     }
 
     /**
+     * OK on the network the TV is on: the two things a saved network allows, in a dialog over the panel. A
+     * network that was saved earlier is joined from its saved settings, so it never asks for a password again.
+     */
+    @SuppressWarnings("deprecation")
+    private static void manage(MainActivity activity, WifiManager wm, String ssid) {
+        LinearLayout box = (LinearLayout) activity.getLayoutInflater()
+                .inflate(R.layout.dialog_wifi_network, null, false);
+        ((TextView) box.findViewById(R.id.wifiName)).setText(ssid);
+        android.app.Dialog dialog = new android.app.Dialog(activity);
+        dialog.setContentView(box);
+        dialog.setCanceledOnTouchOutside(true);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+        box.findViewById(R.id.wifiDisconnect).setOnClickListener(v -> {
+            dialog.dismiss();
+            int id = connectedId(wm, ssid);
+            try {
+                if (id >= 0) wm.disableNetwork(id);   // keeps Android from joining it straight back
+                wm.disconnect();
+                Toast.makeText(activity, activity.getString(R.string.wifi_disconnected, ssid),
+                        Toast.LENGTH_SHORT).show();
+            } catch (RuntimeException e) {
+                Toast.makeText(activity, R.string.wifi_change_failed, Toast.LENGTH_SHORT).show();
+            }
+        });
+        box.findViewById(R.id.wifiForget).setOnClickListener(v -> {
+            dialog.dismiss();
+            int id = connectedId(wm, ssid);
+            if (id < 0) {
+                Toast.makeText(activity, R.string.wifi_change_failed, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try {
+                wm.disconnect();
+                boolean forgotten = wm.removeNetwork(id);
+                wm.saveConfiguration();
+                Toast.makeText(activity, forgotten ? activity.getString(R.string.wifi_forgotten, ssid)
+                                : activity.getString(R.string.wifi_change_failed),
+                        Toast.LENGTH_SHORT).show();
+            } catch (RuntimeException e) {
+                Toast.makeText(activity, R.string.wifi_change_failed, Toast.LENGTH_SHORT).show();
+            }
+        });
+        box.findViewById(R.id.wifiCancel).setOnClickListener(v -> dialog.dismiss());
+        dialog.show();
+        box.findViewById(R.id.wifiDisconnect).requestFocus();
+    }
+
+    /** The saved id of the network the TV is on, from the connection or from the saved list. */
+    @SuppressWarnings("deprecation")
+    private static int connectedId(WifiManager wm, String ssid) {
+        try {
+            WifiInfo info = wm.getConnectionInfo();
+            if (info != null && ssid.equals(currentSsidRaw(info)) && info.getNetworkId() >= 0) {
+                return info.getNetworkId();
+            }
+        } catch (RuntimeException e) {
+            // Falls through to the saved list.
+        }
+        return savedId(wm, ssid);
+    }
+
+    private static String currentSsidRaw(WifiInfo info) {
+        String ssid = info.getSSID();
+        if (ssid == null) return "";
+        if (ssid.length() > 1 && ssid.startsWith("\"") && ssid.endsWith("\"")) ssid = ssid.substring(1, ssid.length() - 1);
+        return ssid;
+    }
+
+    /**
      * Joins the network through WifiManager: the only way an app may do it, and only below Android 10. From Q
      * on addNetwork is closed to apps without system rights, so the system's own Wi-Fi screen takes over.
      */
@@ -178,17 +277,20 @@ final class WifiPanel {
             openSettings(activity);
             return;
         }
-        WifiConfiguration config = new WifiConfiguration();
-        config.SSID = "\"" + ssid + "\"";
-        if (password == null || password.isEmpty()) {
-            config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE);
-        } else {
-            config.preSharedKey = "\"" + password + "\"";
-            config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA_PSK);
-            config.allowedAuthAlgorithms.set(WifiConfiguration.AuthAlgorithm.OPEN);
-        }
         try {
-            int id = wm.addNetwork(config);
+            int id = password == null || password.isEmpty() ? savedId(wm, ssid) : -1;
+            if (id < 0) {
+                WifiConfiguration config = new WifiConfiguration();
+                config.SSID = "\"" + ssid + "\"";
+                if (password == null || password.isEmpty()) {
+                    config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.NONE);
+                } else {
+                    config.preSharedKey = "\"" + password + "\"";
+                    config.allowedKeyManagement.set(WifiConfiguration.KeyMgmt.WPA_PSK);
+                    config.allowedAuthAlgorithms.set(WifiConfiguration.AuthAlgorithm.OPEN);
+                }
+                id = wm.addNetwork(config);
+            }
             if (id < 0) {
                 // The network was saved before: find it again and switch to it.
                 id = savedId(wm, ssid);
@@ -231,28 +333,19 @@ final class WifiPanel {
         }
     }
 
-    private static void addHeader(Activity activity, LinearLayout rows, String title, String subtitle) {
-        View row = activity.getLayoutInflater().inflate(R.layout.item_input, rows, false);
-        ((ImageView) row.findViewById(R.id.icon)).setImageResource(R.drawable.ic_wifi);
-        ((TextView) row.findViewById(R.id.title)).setText(title);
-        row.findViewById(R.id.dot).setVisibility(View.GONE);
-        TextView status = row.findViewById(R.id.status);
-        if (subtitle.isEmpty()) status.setVisibility(View.GONE);
-        else status.setText(subtitle);
-        row.setFocusable(false);
-        row.setClickable(false);
-        rows.addView(row);
-    }
-
+    /** One network or action row; {@code statusColor} 0 keeps the row's own status colour. */
     private static void addRow(Activity activity, LinearLayout rows, int icon, String title, String status,
-                               Runnable action) {
+                               int statusColor, Runnable action) {
         View row = activity.getLayoutInflater().inflate(R.layout.item_input, rows, false);
         ((ImageView) row.findViewById(R.id.icon)).setImageResource(icon);
         ((TextView) row.findViewById(R.id.title)).setText(title);
         row.findViewById(R.id.dot).setVisibility(View.GONE);
         TextView hint = row.findViewById(R.id.status);
         if (status == null) hint.setVisibility(View.GONE);
-        else hint.setText(status);
+        else {
+            hint.setText(status);
+            if (statusColor != 0) hint.setTextColor(statusColor);
+        }
         row.setOnClickListener(v -> action.run());
         rows.addView(row);
     }

@@ -162,6 +162,13 @@
     <!-- The network pill's own Wi-Fi panel. -->
     <string name="wifi_panel_title">Wi-Fi</string>
     <string name="wifi_connected">Connected</string>
+    <string name="wifi_connected_strength">Connected · %1$d%%</string>
+    <string name="wifi_disconnect">Disconnect</string>
+    <string name="wifi_forget">Forget</string>
+    <string name="wifi_network_help">This is the network the TV is on.</string>
+    <string name="wifi_disconnected">Disconnected from %1$s</string>
+    <string name="wifi_forgotten">Forgot %1$s</string>
+    <string name="wifi_change_failed">Could not change that network</string>
     <string name="wifi_open">Open</string>
     <string name="wifi_secured">Password</string>
     <string name="wifi_scan_again">Scan again</string>

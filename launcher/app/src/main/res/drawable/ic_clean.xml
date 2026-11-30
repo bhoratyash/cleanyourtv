@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Clean pill's icon: a broom. 24dp grid, tinted by the pill like the other top-bar icons. -->
+<!-- The Clean pill's icon: three sparkles, the shape Android uses for "optimise". Drawn as filled stars so the
+     pill stays legible at 24dp, where a broom's head and handle blur together. Tinted by the pill like the
+     other top-bar icons. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -7,11 +9,11 @@
     android:viewportHeight="24">
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M14.4,3.6l6,6l-1.4,1.4l-6,-6z" />
+        android:pathData="M19,1l-1.25,2.75L15,5l2.75,1.25L19,9l1.25,-2.75L23,5l-2.75,-1.25z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M12.2,7.4l4.4,4.4c-0.6,0.9 -1.4,1.6 -2.4,2.1l-2.1,1c-1.9,0.9 -3.1,2.6 -3.3,4.7l-5.2,-5.2c2.1,-0.2 3.8,-1.4 4.7,-3.3l1,-2.1c0.5,-1 1.2,-1.8 2.1,-2.4z" />
+        android:pathData="M9,4L6.5,9.5L1,12l5.5,2.5L9,20l2.5,-5.5L17,12l-5.5,-2.5z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M20.6,16.4c0.3,0.9 0,1.9 -0.7,2.6c-0.7,0.7 -1.7,1 -2.6,0.7z" />
+        android:pathData="M19,15l-1.25,2.75L15,19l2.75,1.25L19,23l1.25,-2.75L23,19l-2.75,-1.25z" />
 </vector>
