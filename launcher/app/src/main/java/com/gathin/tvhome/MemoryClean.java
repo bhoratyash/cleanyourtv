@@ -36,7 +36,7 @@ final class MemoryClean {
                 if ((app.flags & ApplicationInfo.FLAG_SYSTEM) != 0 || app.packageName.equals(self)) continue;
                 try {
                     manager.killBackgroundProcesses(app.packageName);
-                } catch (SecurityException | RuntimeException e) {
+                } catch (RuntimeException e) {
                     // Nothing to do about one stubborn app; the rest are still freed.
                 }
             }

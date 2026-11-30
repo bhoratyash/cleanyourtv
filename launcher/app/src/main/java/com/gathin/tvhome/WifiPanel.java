@@ -127,7 +127,7 @@ final class WifiPanel {
         try {
             wm.startScan();   // throttled by the firmware; the cached list is then what we show
             results = wm.getScanResults();
-        } catch (SecurityException | RuntimeException e) {
+        } catch (RuntimeException e) {
             // No list for this app: the caller falls back to the settings screen.
         }
         return results == null ? Collections.emptyList() : results;
@@ -202,7 +202,7 @@ final class WifiPanel {
             wm.enableNetwork(id, true);
             wm.reconnect();
             Toast.makeText(activity, activity.getString(R.string.wifi_joining, ssid), Toast.LENGTH_SHORT).show();
-        } catch (SecurityException | RuntimeException e) {
+        } catch (RuntimeException e) {
             Toast.makeText(activity, R.string.wifi_join_failed, Toast.LENGTH_SHORT).show();
             openSettings(activity);
         }
@@ -216,7 +216,7 @@ final class WifiPanel {
             for (WifiConfiguration config : saved) {
                 if (config.SSID != null && config.SSID.equals("\"" + ssid + "\"")) return config.networkId;
             }
-        } catch (SecurityException | RuntimeException e) {
+        } catch (RuntimeException e) {
             // Treated as "not saved": the caller shows the failure.
         }
         return -1;
