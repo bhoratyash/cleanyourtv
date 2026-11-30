@@ -21,7 +21,7 @@
         <item>com.google.android.youtube.tv</item>
         <item>com.amazon.amazonvideo.livingroom</item>
         <item>com.graymatrix.did</item>
-        <item>com.nuvio.media</item>
+        <item>com.nuvio.livetv</item>
     </string-array>
     <!-- With fewer dock_apps than columns (or a dock app that is not installed), the free dock slots take
          the first grid apps, so the dock never shows a gap. false leaves them empty (#162); a theme can
@@ -453,9 +453,9 @@
          (many China-market TVs, e.g. Coocaa 8R145), a fresh Home with app_library on would otherwise be
          nearly empty. Empty (off) by default, so existing setups change nothing. -->
     <string-array name="library_apps" translatable="false">
-        <!-- Nuvio (the mobile fork) declares only a LAUNCHER entry, so it never shows on a TV Home by itself.
-             Pre-seeded here so it has a tile like any other app; remove it from the App library to hide it. -->
-        <item>com.nuvio.media</item>
+        <!-- Nuvio Plus (IPTV). Pre-seeded so it has a tile like any other app; remove it from the App library
+             to hide it. -->
+        <item>com.nuvio.livetv</item>
     </string-array>
 
     <!-- Packages the App library catalogue never offers, even with app_library on (config.xml
