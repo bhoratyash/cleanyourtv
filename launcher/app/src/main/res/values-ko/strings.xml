@@ -35,9 +35,7 @@
     <string name="shamsi_month_dey">데이</string>
     <string name="shamsi_month_bahman">바흐만</string>
     <string name="shamsi_month_esfand">에스판드</string>
-    <string name="stats_cpu">CPU %1$d%%</string>
     <string name="stats_memory">메모리 %1$d / %2$d MB</string>
-    <string name="stats_storage">저장공간 %1$s 남음</string>
     <string name="storage_gb_whole">%1$.0f GB</string>
     <string name="storage_gb_decimal">%1$.1f GB</string>
     <string name="dream_name">시계</string>

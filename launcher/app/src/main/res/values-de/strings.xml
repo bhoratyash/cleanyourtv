@@ -25,9 +25,7 @@
     <string name="date_format">EEEE, d. MMMM</string>
     <!-- Two lines next to the clock: the long German weekday and month names do not fit on one. -->
     <string name="date_format_home">EEEE\nd. MMMM</string>
-    <string name="stats_cpu">CPU %1$d%%</string>
     <string name="stats_memory">Speicher %1$d / %2$d MB</string>
-    <string name="stats_storage">Speicherplatz %1$s frei</string>
     <string name="dream_name">Uhr</string>
     <string name="vpn_off">VPN aus</string>
     <string name="home_settings">Standard-Startbildschirm wählen</string>
