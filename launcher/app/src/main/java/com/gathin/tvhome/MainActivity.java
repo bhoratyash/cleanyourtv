@@ -2348,8 +2348,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
             cpu = cpuPercent();
         }
-        // Android 8 and later hide /proc/stat from apps on many TVs: then the line leaves CPU out rather than
-        // showing a dash that never fills in.
+        // Android 8 and later hide /proc/stat from apps on many TVs. Those sets fall back to /proc/uptime, and
+        // only a set that can read neither leaves CPU out rather than showing a dash that never fills in.
         StringBuilder line = new StringBuilder();
         if (cpu >= 0) line.append(getString(R.string.stats_cpu, cpu));
         long[] mem = memUsedOfTotalMb();
@@ -2362,8 +2362,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     // -1: need another sample. -2: this source cannot be read (Android 9 hides /proc/stat from apps).
     private static final int CPU_UNREADABLE = -2;
     private long cpuTotalPrev = -1, cpuIdlePrev = -1;
-    private boolean procStatDead;
+    private boolean procStatDead, cpuidleDead;
     private long idlePrev = -1, wallPrev = -1;
+    private long upIdlePrev = -1, upWallPrev = -1;
 
     private int cpuPercent() {
         if (!procStatDead) {
@@ -2372,7 +2373,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             procStatDead = true;
             idlePrev = -1;
         }
-        return cpuFromIdle();
+        if (!cpuidleDead) {
+            int fromIdle = cpuFromIdle();
+            if (fromIdle != CPU_UNREADABLE) return fromIdle;
+            cpuidleDead = true;   // this kernel has no cpuidle timers to read
+        }
+        return cpuFromUptime();
     }
 
     private int cpuFromProcStat() {
@@ -2424,7 +2430,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (!any) break;
             cores++;
         }
-        if (cores == 0) return -1;
+        if (cores == 0) return CPU_UNREADABLE;
         long wall = SystemClock.elapsedRealtime() * 1000L;
         if (idlePrev < 0) {
             idlePrev = idle;
@@ -2435,6 +2441,37 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         long dw = (wall - wallPrev) * cores;
         idlePrev = idle;
         wallPrev = wall;
+        if (dw <= 0) return -1;
+        int busy = (int) Math.round((dw - di) * 100.0 / dw);
+        return Math.max(0, Math.min(100, busy));
+    }
+
+    /**
+     * Busy percent from /proc/uptime's idle field, which counts idle seconds over all cores and is still
+     * readable by apps where /proc/stat and cpuidle are not. 10 s between samples reads to a fraction of a
+     * percent; the 200 ms warm-up sample is coarser. -1 until the second sample.
+     */
+    private int cpuFromUptime() {
+        String s = readFirstLine("/proc/uptime");
+        if (s == null) return CPU_UNREADABLE;
+        String[] t = s.trim().split("\\s+");
+        if (t.length < 2) return CPU_UNREADABLE;
+        long idleCs;
+        try {
+            idleCs = Math.round(Double.parseDouble(t[1]) * 100);
+        } catch (NumberFormatException e) {
+            return CPU_UNREADABLE;
+        }
+        int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+        long wall = SystemClock.elapsedRealtime();
+        if (upIdlePrev < 0) {
+            upIdlePrev = idleCs;
+            upWallPrev = wall;
+            return -1;
+        }
+        long di = idleCs - upIdlePrev, dw = (wall - upWallPrev) * cores / 10L;   // both in centiseconds, all cores
+        upIdlePrev = idleCs;
+        upWallPrev = wall;
         if (dw <= 0) return -1;
         int busy = (int) Math.round((dw - di) * 100.0 / dw);
         return Math.max(0, Math.min(100, busy));
