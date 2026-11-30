@@ -74,7 +74,7 @@ final class WifiPanel {
             openSettings(activity);
             return;
         }
-        popup.setOnDismissListener(p -> refresher.stop());
+        popup.setOnDismissListener(() -> refresher.stop());
 
         boolean rtl = activity.getResources().getBoolean(R.bool.rtl_menu_bar);
         popup.showAsDropDown(anchor, 0, dp(activity, 10), rtl ? Gravity.END : Gravity.START);
