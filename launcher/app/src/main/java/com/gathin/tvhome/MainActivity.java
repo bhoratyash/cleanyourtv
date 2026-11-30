@@ -2443,6 +2443,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         clockRow.setBaselineAligned(false);
         View[] columns = {findViewById(R.id.clockDivider), (View) findViewById(R.id.date).getParent()};
         for (View column : columns) {
+            // The date's own line sits under the clock row in the layout; it has none of this row's margins.
+            if (!(column.getLayoutParams() instanceof LinearLayout.LayoutParams)) continue;
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) column.getLayoutParams();
             lp.gravity = Gravity.CENTER_VERTICAL;
             lp.bottomMargin = 0;

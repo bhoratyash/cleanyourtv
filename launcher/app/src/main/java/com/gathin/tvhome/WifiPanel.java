@@ -271,8 +271,15 @@ final class WifiPanel {
             dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         }
         box.findViewById(R.id.wifiJoin).setOnClickListener(v -> {
+            String password = input.getText().toString();
+            if (password.isEmpty()) {
+                // Nothing typed: stay on the dialog, rather than trying a join that cannot work.
+                Toast.makeText(activity, R.string.wifi_password_required, Toast.LENGTH_SHORT).show();
+                input.requestFocus();
+                return;
+            }
             dialog.dismiss();
-            join(activity, wm, ssid, input.getText().toString());
+            join(activity, wm, ssid, password);
         });
         box.findViewById(R.id.wifiCancel).setOnClickListener(v -> dialog.dismiss());
         dialog.show();

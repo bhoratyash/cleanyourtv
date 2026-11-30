@@ -174,6 +174,7 @@
     <string name="wifi_settings">Wi-Fi settings</string>
     <string name="wifi_password">Password</string>
     <string name="wifi_join">Join</string>
+    <string name="wifi_password_required">Enter the password</string>
     <string name="wifi_cancel">Cancel</string>
     <string name="wifi_joining">Joining %1$s…</string>
     <string name="wifi_join_failed">Could not join that network</string>

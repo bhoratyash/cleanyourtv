@@ -484,7 +484,7 @@
          "focus_overshoot" in a theme's config.json. -->
     <bool name="focus_overshoot">true</bool>
 
-    <!-- One short line under the clock: the RAM in use ("RAM 1436/2048 MB"). On here; a theme can turn it off
+    <!-- One short line beside the clock: the RAM in use ("RAM 1436/2048 MB"). On here; a theme can turn it off
          with "show_stats": false. Nothing is read, and the clock does not move, while this is false. -->
     <bool name="show_stats">true</bool>
 
