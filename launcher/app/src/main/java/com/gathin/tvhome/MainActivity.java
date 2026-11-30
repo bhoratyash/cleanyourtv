@@ -2338,9 +2338,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private String readStatsLine() {
-        android.util.Log.i("tvhome-stats", "stat=" + readFirstLine("/proc/stat") + " uptime=" + readFirstLine("/proc/uptime"));
         int cpu = cpuPercent();
         android.util.Log.i("tvhome-stats", "cpu=" + cpu);
+        for (String p : new String[] {"/proc/stat", "/proc/uptime", "/proc/loadavg", "/proc/self/stat",
+                "/proc/meminfo", "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq",
+                "/sys/devices/system/cpu/cpu0/cpufreq/stats/time_in_state",
+                "/sys/devices/system/cpu/cpu0/cpufreq/policy0/scaling_cur_freq",
+                "/sys/class/thermal/thermal_zone0/temp"}) {
+            android.util.Log.i("tvhome-stats", p + " -> " + readFirstLine(p));
+        }
         if (cpu < 0) {
             try {
                 Thread.sleep(200);             // second sample, so the first line already has a CPU figure
