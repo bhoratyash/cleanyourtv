@@ -187,6 +187,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** config show_inputs_pill: false keeps the Inputs pill hidden even when the TV has inputs. */
     private boolean showInputsPill = true;
     private TextView btnWifi;
+    private TextView btnClean;
     /** The network pill's icon as last set, so a refresh that changes nothing does not lay the top bar out again. */
     private int wifiIcon;
     /** The pills have been filled in once; later resumes refresh them after the first frame. */
@@ -837,6 +838,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         View btnSettings = findViewById(R.id.btnSettings);
         btnInputs.setOnClickListener(v -> showInputs());
         btnWifi.setOnClickListener(v -> openNetworkPill());
+        btnClean = findViewById(R.id.btnClean);
+        btnClean.setOnClickListener(v -> cleanMemory());
         btnVpn.setOnClickListener(v -> openVpnPill());
         btnWifi.setOnLongClickListener(v -> {
             open(systemIntent(Settings.ACTION_WIFI_SETTINGS));
@@ -898,6 +901,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (cfg.wifiLabelWidth > 0) btnWifi.setMaxWidth(Math.round(cfg.wifiLabelWidth * density));
             else makeIconOnly(btnWifi);
             makeIconOnly((TextView) btnSettings);
+            makeIconOnly(btnClean);
         }
         if (cfg.iconOnlyInputs) makeIconOnly((TextView) btnInputs);
         iconOnlyVpn = vpnPill && cfg.iconOnlyVpn;
@@ -930,13 +934,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         };
         btnInputs.setOnKeyListener(pillKeys);
         btnWifi.setOnKeyListener(pillKeys);
+        btnClean.setOnKeyListener(pillKeys);
         btnVpn.setOnKeyListener(pillKeys);
         btnSettings.setOnKeyListener(pillKeys);
         btnReorder.setOnKeyListener(pillKeys);
         btnLibraryTop.setOnKeyListener(pillKeys);
         for (View button : topAppButtons) button.setOnKeyListener(pillKeys);
         if (advancedEffects) {
-            List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnVpn, btnReorder, btnLibraryTop, btnSettings));
+            List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnClean, btnVpn, btnReorder, btnLibraryTop, btnSettings));
             pills.addAll(topAppButtons);
             for (View button : pills) {
                 button.setOnFocusChangeListener((view, focused) -> view.animate()
@@ -3170,12 +3175,30 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     /**
-     * The network pill opens the VPN app when one is configured and installed, otherwise Wi-Fi settings. With
-     * vpn_pill the VPN app has its own pill, so this one always opens Wi-Fi settings.
+     * The network pill opens the VPN app when one is configured and installed, otherwise the Wi-Fi panel, which
+     * lists the networks in range and joins one without leaving Home. With vpn_pill the VPN app has its own
+     * pill, so this one always opens the panel; a long press still opens Android's Wi-Fi settings.
      */
     private void openNetworkPill() {
         Intent i = vpnPill ? null : vpnAppIntent();
-        open(i != null ? i : systemIntent(Settings.ACTION_WIFI_SETTINGS));
+        if (i != null) {
+            open(i);
+            return;
+        }
+        WifiPanel.show(this, findViewById(R.id.btnWifi));
+    }
+
+    /** The Clean pill: release the owner's background apps, then say how much RAM that gave back. */
+    private void cleanMemory() {
+        long[] freed = MemoryClean.free(this);
+        if (freed == null) {
+            Toast.makeText(this, R.string.memory_free_failed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String message = freed[0] > 0
+                ? getString(R.string.memory_freed, freed[0], freed[1], freed[2])
+                : getString(R.string.memory_freed_none, freed[1], freed[2]);
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
 
     /** vpn_app's launch intent, or null when none is set or it is not installed. */

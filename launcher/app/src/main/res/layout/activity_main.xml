@@ -350,6 +350,14 @@
                     android:drawableStart="@drawable/ic_wifi"
                     android:nextFocusDown="@+id/grid" />
 
+                <!-- Releases the owner's background apps and says how much RAM came back. -->
+                <TextView
+                    android:id="@+id/btnClean"
+                    style="@style/TopButton"
+                    android:text="@string/clean_memory"
+                    android:drawableStart="@drawable/ic_clean"
+                    android:nextFocusDown="@+id/grid" />
+
                 <TextView
                     android:id="@+id/btnVpn"
                     style="@style/TopButton"

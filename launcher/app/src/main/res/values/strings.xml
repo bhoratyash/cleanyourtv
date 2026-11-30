@@ -158,4 +158,23 @@
     <string name="clock_format_system">System</string>
     <string name="clock_format_12">12-hour</string>
     <string name="clock_format_24">24-hour</string>
+
+    <!-- The network pill's own Wi-Fi panel. -->
+    <string name="wifi_panel_title">Wi-Fi</string>
+    <string name="wifi_connected">Connected</string>
+    <string name="wifi_open">Open</string>
+    <string name="wifi_secured">Password</string>
+    <string name="wifi_scan_again">Scan again</string>
+    <string name="wifi_settings">Wi-Fi settings</string>
+    <string name="wifi_password">Password</string>
+    <string name="wifi_join">Join</string>
+    <string name="wifi_cancel">Cancel</string>
+    <string name="wifi_joining">Joining %1$s…</string>
+    <string name="wifi_join_failed">Could not join that network</string>
+
+    <!-- The Clean pill: background apps released, then how much RAM that gave back. -->
+    <string name="clean_memory">Clean</string>
+    <string name="memory_freed">Freed %1$d MB · %2$d of %3$d MB in use</string>
+    <string name="memory_freed_none">Nothing to free · %1$d of %2$d MB in use</string>
+    <string name="memory_free_failed">Could not read the TV\u2019s memory</string>
 </resources>

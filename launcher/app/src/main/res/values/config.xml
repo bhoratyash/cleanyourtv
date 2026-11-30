@@ -450,6 +450,9 @@
          (many China-market TVs, e.g. Coocaa 8R145), a fresh Home with app_library on would otherwise be
          nearly empty. Empty (off) by default, so existing setups change nothing. -->
     <string-array name="library_apps" translatable="false">
+        <!-- Nuvio (the mobile fork) declares only a LAUNCHER entry, so it never shows on a TV Home by itself.
+             Pre-seeded here so it has a tile like any other app; remove it from the App library to hide it. -->
+        <item>com.nuvio.media</item>
     </string-array>
 
     <!-- Packages the App library catalogue never offers, even with app_library on (config.xml
