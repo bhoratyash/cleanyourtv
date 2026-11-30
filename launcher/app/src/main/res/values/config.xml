@@ -18,10 +18,10 @@
 
     <!-- Apps pinned to the dock row at the bottom, in this order. Missing apps are skipped. -->
     <string-array name="dock_apps">
-        <item>com.netflix.ninja</item>
-        <item>com.amazon.amazonvideo.livingroom</item>
         <item>com.google.android.youtube.tv</item>
-        <item>in.startv.hotstar</item>
+        <item>com.amazon.amazonvideo.livingroom</item>
+        <item>com.graymatrix.did</item>
+        <item>com.nuvio.media</item>
     </string-array>
     <!-- With fewer dock_apps than columns (or a dock app that is not installed), the free dock slots take
          the first grid apps, so the dock never shows a gap. false leaves them empty (#162); a theme can
@@ -32,6 +32,9 @@
     <string-array name="hidden_apps">
         <item>com.mediatek.wwtv.tvcenter</item>
         <item>com.mitv.gallery</item>
+        <!-- TCL's own Home and TV apps: installed and reachable, but not tiles on this Home. -->
+        <item>com.tcl.tv.tclhome_master</item>
+        <item>com.tcl.tv</item>
     </string-array>
 
     <!-- The TV's Live TV / tuner app, offered at the end of the Inputs menu. Leave empty to omit. -->
@@ -481,9 +484,8 @@
          "focus_overshoot" in a theme's config.json. -->
     <bool name="focus_overshoot">true</bool>
 
-    <!-- One line under the clock: CPU, free memory and free storage. On here, so the TV's load is always in
-         sight; a theme can turn it off with "show_stats": false. Nothing is read, and the clock does not move,
-         while this is false. -->
+    <!-- One short line under the clock: the RAM in use ("RAM 1436/2048 MB"). On here; a theme can turn it off
+         with "show_stats": false. Nothing is read, and the clock does not move, while this is false. -->
     <bool name="show_stats">true</bool>
 
     <!-- Each team's next game in the F1 panel's place under the clock, rotating with the theme's F1 weekend: the package

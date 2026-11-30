@@ -12,6 +12,8 @@ import android.net.wifi.WifiConfiguration;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -44,19 +46,17 @@ final class WifiPanel {
     private WifiPanel() {
     }
 
+    /**
+     * How often the open panel re-reads the scan cache. Android's own background scans keep that cache current
+     * (a fresh scan is throttled to a few a minute), so a tick only reads a short list: cheap enough to run
+     * while the panel is up, and quick enough that a network that appears lands within a few seconds.
+     */
+    private static final long REFRESH_MS = 3000L;
+
     /** The panel under {@code anchor}, or Wi-Fi settings when the TV gives the app no list to show. */
     static void show(MainActivity activity, View anchor) {
         WifiManager wm = (WifiManager) activity.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
         if (wm == null || !canScan(activity)) {
-            openSettings(activity);
-            return;
-        }
-        List<ScanResult> scan = scan(wm);
-        if (scan.isEmpty()) {
-            // Some firmware answers the scan throttle with an empty list; the cached results are still right.
-            scan = wm.getScanResults();
-        }
-        if (scan == null || scan.isEmpty()) {
             openSettings(activity);
             return;
         }
@@ -69,42 +69,122 @@ final class WifiPanel {
         popup.setAnimationStyle(0);
         popup.setElevation(0f);
 
-        String current = currentSsid(activity, wm);
-        for (ScanResult network : networksByStrength(scan, current)) {
-            boolean secured = secured(network);
-            boolean joined = network.SSID.equals(current);
-            String status;
-            int color = 0;
-            if (joined) {
-                status = activity.getString(R.string.wifi_connected_strength, strengthPercent(network.level));
-                color = CONNECTED_GREEN;
-            } else {
-                status = activity.getString(secured ? R.string.wifi_secured : R.string.wifi_open);
-            }
-            addRow(activity, rows, signalIcon(network.level), network.SSID, status, color, () -> {
-                popup.dismiss();
-                if (joined) manage(activity, wm, network.SSID);
-                else if (secured && savedId(wm, network.SSID) < 0) askPassword(activity, wm, network.SSID);
-                else join(activity, wm, network.SSID, "");
-            });
+        final Refresher refresher = new Refresher(activity, wm, rows, popup);
+        if (!refresher.fill(true)) {
+            openSettings(activity);
+            return;
         }
-
-        addRow(activity, rows, R.drawable.ic_swap_vert, activity.getString(R.string.wifi_scan_again), null, 0,
-                () -> {
-                    popup.dismiss();
-                    activity.getWindow().getDecorView().post(() -> show(activity, anchor));
-                });
-        addRow(activity, rows, R.drawable.ic_settings, activity.getString(R.string.wifi_settings), null, 0,
-                () -> openSettings(activity));
+        popup.setOnDismissListener(p -> refresher.stop());
 
         boolean rtl = activity.getResources().getBoolean(R.bool.rtl_menu_bar);
         popup.showAsDropDown(anchor, 0, dp(activity, 10), rtl ? Gravity.END : Gravity.START);
-        for (int i = 0; i < rows.getChildCount(); i++) {
-            View child = rows.getChildAt(i);
-            if (child.isFocusable()) {
-                child.requestFocus();
-                break;
+        refresher.focus(null);
+        refresher.start();
+    }
+
+    /**
+     * Keeps the open panel current: every few seconds it reads the scan cache again and rebuilds the rows, but
+     * only when a name, its strength or the connected network actually changed, so focus stays where it was.
+     */
+    private static final class Refresher implements Runnable {
+        private final Handler handler = new Handler(Looper.getMainLooper());
+        private final MainActivity activity;
+        private final WifiManager wm;
+        private final LinearLayout rows;
+        private final PopupWindow popup;
+        /** The list as last drawn; a read that matches it changes nothing on screen. */
+        private String shown = "";
+
+        Refresher(MainActivity activity, WifiManager wm, LinearLayout rows, PopupWindow popup) {
+            this.activity = activity;
+            this.wm = wm;
+            this.rows = rows;
+            this.popup = popup;
+        }
+
+        void start() {
+            handler.postDelayed(this, REFRESH_MS);
+        }
+
+        void stop() {
+            handler.removeCallbacks(this);
+        }
+
+        @Override
+        public void run() {
+            if (!popup.isShowing()) return;
+            fill(false);   // the cache only: asking for a scan every few seconds is throttled anyway
+            handler.postDelayed(this, REFRESH_MS);
+        }
+
+        /** Builds the rows, asking for a fresh scan when {@code rescan}; false when the TV gave no list. */
+        boolean fill(boolean rescan) {
+            List<ScanResult> scan = scan(wm, rescan);
+            if (scan.isEmpty()) return false;
+            String current = currentSsid(activity, wm);
+            List<ScanResult> networks = networksByStrength(scan, current);
+            StringBuilder signature = new StringBuilder(current);
+            for (ScanResult network : networks) signature.append('|').append(network.SSID).append(network.level);
+            String now = signature.toString();
+            if (now.equals(shown)) return true;
+            shown = now;
+
+            String focused = focusedSsid();
+            rows.removeAllViews();
+            for (ScanResult network : networks) {
+                boolean secured = secured(network);
+                boolean joined = network.SSID.equals(current);
+                String status;
+                int color = 0;
+                if (joined) {
+                    status = activity.getString(R.string.wifi_connected_strength, strengthPercent(network.level));
+                    color = CONNECTED_GREEN;
+                } else {
+                    status = activity.getString(secured ? R.string.wifi_secured : R.string.wifi_open);
+                }
+                View row = addRow(activity, rows, signalIcon(network.level), network.SSID, status, color, () -> {
+                    popup.dismiss();
+                    if (joined) manage(activity, wm, network.SSID);
+                    else if (secured && savedId(wm, network.SSID) < 0) askPassword(activity, wm, network.SSID);
+                    else join(activity, wm, network.SSID, "");
+                });
+                row.setTag(network.SSID);
             }
+
+            addRow(activity, rows, R.drawable.ic_swap_vert, activity.getString(R.string.wifi_scan_again), null, 0,
+                    () -> {
+                        shown = "";   // scan again: redraw even when the cache reads the same
+                        fill(true);
+                    });
+            addRow(activity, rows, R.drawable.ic_settings, activity.getString(R.string.wifi_settings), null, 0,
+                    () -> openSettings(activity));
+
+            focus(focused);
+            return true;
+        }
+
+        /** The name on the row that has focus, so a rebuild puts it back there. */
+        private String focusedSsid() {
+            for (int i = 0; i < rows.getChildCount(); i++) {
+                View child = rows.getChildAt(i);
+                if (child.isFocused() && child.getTag() instanceof String) return (String) child.getTag();
+            }
+            return null;
+        }
+
+        /** Focus on {@code ssid}'s row, else on the first row that takes focus. */
+        void focus(String ssid) {
+            View first = null;
+            for (int i = 0; i < rows.getChildCount(); i++) {
+                View child = rows.getChildAt(i);
+                if (!child.isFocusable()) continue;
+                if (first == null) first = child;
+                if (ssid != null && ssid.equals(child.getTag())) {
+                    child.requestFocus();
+                    return;
+                }
+            }
+            if (first != null && ssid == null) first.requestFocus();
         }
     }
 
@@ -150,11 +230,14 @@ final class WifiPanel {
                         == PackageManager.PERMISSION_GRANTED;
     }
 
-    private static List<ScanResult> scan(WifiManager wm) {
+    /** The scan results; {@code rescan} asks the firmware for a fresh scan first, which it may throttle away. */
+    private static List<ScanResult> scan(WifiManager wm, boolean rescan) {
         List<ScanResult> results = null;
         try {
-            wm.startScan();   // throttled by the firmware; the cached list is then what we show
+            if (rescan) wm.startScan();
             results = wm.getScanResults();
+            // Some firmware answers the scan throttle with an empty list; the cached results are still right.
+            if (results == null || results.isEmpty()) results = wm.getScanResults();
         } catch (RuntimeException e) {
             // No list for this app: the caller falls back to the settings screen.
         }
@@ -334,7 +417,7 @@ final class WifiPanel {
     }
 
     /** One network or action row; {@code statusColor} 0 keeps the row's own status colour. */
-    private static void addRow(Activity activity, LinearLayout rows, int icon, String title, String status,
+    private static View addRow(Activity activity, LinearLayout rows, int icon, String title, String status,
                                int statusColor, Runnable action) {
         View row = activity.getLayoutInflater().inflate(R.layout.item_input, rows, false);
         ((ImageView) row.findViewById(R.id.icon)).setImageResource(icon);
@@ -348,6 +431,7 @@ final class WifiPanel {
         }
         row.setOnClickListener(v -> action.run());
         rows.addView(row);
+        return row;
     }
 
     private static int dp(Context context, int value) {

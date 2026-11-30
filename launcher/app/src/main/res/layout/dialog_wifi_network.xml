@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- OK on the network the TV is already on: what can be done to a saved network, over the dimmed Home. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="380dp"
+    android:layout_width="520dp"
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:background="@drawable/glass_panel"
-    android:padding="22dp">
+    android:padding="26dp">
 
     <TextView
         android:id="@+id/wifiName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:textColor="#FFFFFFFF"
-        android:textSize="17sp"
+        android:textSize="20sp"
         android:fontFamily="@string/font_medium"
         android:singleLine="true"
         android:ellipsize="end" />
